@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vehicle CRUD App</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: #ffffff;
+}
+.container {
+    width: 85%;
+    margin: 40px auto;
+    background: #121212;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+}
+h1 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #00e5ff;
+    letter-spacing: 1px;
+}
+.form-box {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+input {
+    padding: 12px;
+    width: 220px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    background: #1e1e1e;
+    color: #ffffff;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.8);
+}
+input::placeholder {
+    color: #aaaaaa;
+}
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #00e5ff;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+button:hover {
+    background: #00bcd4;
+    transform: scale(1.05);
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+th {
+    background: #1f1f1f;
+    padding: 14px;
+    color: #00e5ff;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+td {
+    padding: 12px;
+    text-align: center;
+    border-bottom: 1px solid #333;
+}
+tr:hover {
+    background: #1a1a1a;
+}
+.delete-btn {
+    background: #ff5252;
+    color: white;
+}
+.delete-btn:hover {
+    background: #e53935;
+}
+.update-btn {
+    background: #ffb300;
+    color: black;
+}
+.update-btn:hover {
+    background: #ffa000;
+}
+footer {
+    text-align: center;
+    margin-top: 25px;
+    font-size: 13px;
+    color: #888;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Vehicle Management System</h1>
+
+    <div class="form-box">
+        <input type="hidden" id="vehicleId">
+        <input type="text" id="vehicleNumber" placeholder="Vehicle Number">
+        <input type="text" id="ownerName" placeholder="Owner Name">
+        <button onclick="addOrUpdateVehicle()">Add / Update Vehicle</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Vehicle Number</th>
+                <th>Owner Name</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="vehicleTable">
+        </tbody>
+    </table>
+
+    <footer>
+       
+    </footer>
+</div>
+
+<script>
+const apiUrl = "http://localhost:8088/students";
+
+function loadVehicles() {
+    fetch(apiUrl)
+        .then(response => response.json())
+        .then(data => {
+            let rows = "";
+            data.forEach(v => {
+                rows += `
+                    <tr>
+                        <td>${v.id}</td>
+                        <td>${v.vehicleNumber}</td>
+                        <td>${v.ownerName}</td>
+                        <td>
+                            <button class="update-btn"
+                                onclick="editVehicle(${v.id}, '${v.vehicleNumber}', '${v.ownerName}')">
+                                Edit
+                            </button>
+                            <button class="delete-btn"
+                                onclick="deleteVehicle(${v.id})">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById("vehicleTable").innerHTML = rows;
+        });
+}
+
+function addOrUpdateVehicle() {
+    const id = document.getElementById("vehicleId").value;
+    const vehicleNumber = document.getElementById("vehicleNumber").value;
+    const ownerName = document.getElementById("ownerName").value;
+
+    if (vehicleNumber === "" || ownerName === "") {
+        alert("Please fill all fields");
+        return;
+    }
+
+    const vehicleData = { vehicleNumber, ownerName };
+
+    if (id) {
+        // UPDATE
+        fetch(`${apiUrl}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(vehicleData)
+        }).then(() => {
+            resetForm();
+            loadVehicles();
+        });
+    } else {
+        // CREATE
+        fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(vehicleData)
+        }).then(() => {
+            resetForm();
+            loadVehicles();
+        });
+    }
+}
+
+function editVehicle(id, vehicleNumber, ownerName) {
+    document.getElementById("vehicleId").value = id;
+    document.getElementById("vehicleNumber").value = vehicleNumber;
+    document.getElementById("ownerName").value = ownerName;
+}
+
+function deleteVehicle(id) {
+    fetch(`${apiUrl}/${id}`, { method: "DELETE" })
+        .then(() => loadVehicles());
+}
+
+function resetForm() {
+    document.getElementById("vehicleId").value = "";
+    document.getElementById("vehicleNumber").value = "";
+    document.getElementById("ownerName").value = "";
+}
+
+loadVehicles();
+</script>
+
+</body>
+</html>
